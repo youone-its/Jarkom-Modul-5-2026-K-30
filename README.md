@@ -1,133 +1,50 @@
-# Praktikum Modul 5 Jarkom 2026: Operation Geofront
+# Jarkom-Modul-5-2026-K-30
 
-Prefix kelompok: **192.226.0.0/16**. Image: `ardhptr21/debinet:latest`.
+| Nama | NRP |
+| --- | --- |
+| Yuan Banny Albyan | 5027241027 |
+| Akbar Reyhan Fabian Susanto | 5027251053 |
 
-Isi tiap folder `soalN/` = script yang dijalankan di node bernama sama
-(`gendo.sh` di Gendo, `lilith.sh` di Lilith, dst). Salin ke `/root/<nama>.sh` lalu `bash /root/<nama>.sh`.
-Semua script **idempotent** (`ip addr flush` + `ip route replace` + `iptables -C || -A`), jadi aman dijalankan berulang (berguna untuk soal 20).
+---
 
-```
-README.md
-soal1/  vlsm.md (tabel VLSM), tree.txt (pohon IP)
-soal2/  <router>.sh (IP + ip_forward, 17 router), ping_links.sh
-soal3/  <router>.sh (soal 2 + routing statis), armisael/lilith/sachiel/comm-net.sh (IP sementara), test_armisael.sh
-soal4/  gendo.sh (soal 2-3 + NAT), dns.sh (semua node), test_internet.sh
-soal5/  gendo.sh  <- gendo.sh FINAL (soal 2-5), test.sh
-soal6/  <node>.sh (IP statis persisten, 25 node non-router)
-soal7/  magi-*.sh (iptables + netcat-traditional + listener), lilith.sh (kirim pesan)
-soal8/  pen-pen.sh, tokyo3-core.sh (layanan), lilith.sh (uji)
-soal9/  shigeru.sh (diagnosa + perbaikan break_routing.sh), test.sh
-soal10/ misato.sh, gendo.sh (diagnosa + perbaikan break_nat.sh), test.sh
-```
+## Struktur Repository
 
-## Urutan pengerjaan
-
-| Soal | Jalankan di | Script |
-|---|---|---|
-| 2 | 17 router | `soal2/<router>.sh`, lalu `soal2/ping_links.sh <router>` |
-| 3 | 17 router | `soal3/<router>.sh` (sudah mencakup soal 2). Armisael, Lilith, Sachiel, Comm-Net: `soal3/<node>.sh`. Di Armisael: `soal3/test_armisael.sh` |
-| 4 | Gendo, lalu **semua node** | `soal4/gendo.sh`, lalu `soal4/dns.sh` di setiap node. Uji: `soal4/test_internet.sh` di Armisael & Lilith |
-| 5 | Gendo | `soal5/gendo.sh` (simpan sebagai `/root/gendo.sh`) |
-| 6 | 25 node non-router | `soal6/<node>.sh` |
-| 7 | 3 MAGI, lalu Lilith | `soal7/magi-*.sh`, lalu `soal7/lilith.sh`; lihat `/root/nc_<port>.log` di tiap MAGI |
-| 8 | Pen-Pen, Tokyo3-Core, Lilith | `soal8/pen-pen.sh`, `soal8/tokyo3-core.sh`, lalu `soal8/lilith.sh` |
-| 9 | Shigeru | `break_routing.sh` dari asisten, lalu `soal9/shigeru.sh`; uji `soal9/test.sh` di Lilith |
-| 10 | Misato & Gendo | `break_nat.sh` dari asisten di keduanya, lalu `soal10/misato.sh` dan `soal10/gendo.sh`; uji `soal10/test.sh` di Unit-01 |
-
-> Gendo eth0 ke NAT1 memakai DHCP. Paling aman set juga lewat GNS3 *Edit network configuration*:
-> `auto eth0` / `iface eth0 inet dhcp`. Script mencoba `dhclient`/`udhcpc` bila eth0 belum punya IP.
-
-## Topologi (pohon router)
+Script disusun per soal dan per node: `soalN/<node>/soal_N_<step>.sh`. Setiap file berbentuk
+`cat > soal_N_<step>.sh << 'EOF' ... EOF`, jadi isi file cukup di-paste ke terminal node lalu dijalankan dengan `bash soal_N_<step>.sh`.
+Semua script idempotent sehingga aman dijalankan berulang kali.
 
 ```
-NAT1
- └─ Gendo ── Switch-Cmd (Tokyo3-Core)
-     ├─ Yui ── Switch-Hangar
-     │   ├─ Rei ── Switch-Quarters
-     │   ├─ Shinji ── Switch-Garden
-     │   └─ Mari ── Switch-Dock
-     ├─ Hikari ── Switch-Comm
-     │   └─ Kaworu ── Switch-Relay
-     ├─ Asuka ── Switch-Archive
-     │   ├─ Kensuke ── Switch-Bunker (Sachiel)
-     │   └─ Ritsuko ── Switch-Lab (Entry-Plug, Dummy-Plug)
-     ├─ Kaji ── Switch-Intel (Spy)
-     ├─ Misato ── Switch-Cage (Unit-01, Unit-02, Unit-00)
-     ├─ Shigeru ── Switch-Monolith (Zeruel, Armisael)
-     │   └─ Makoto ── Switch-Radar
-     └─ Fuyutsuki ── Switch-Terminal (Casper, Balthasar, Melchior)
-         ├─ Maya ── Switch-Medic (Medic-Bay, Pen-Pen)
-         └─ Toji ── Switch-Dogma (Lilith, Adam)
+soal1/   vlsm.md, tree.txt
+soal2/   <router>/soal_2_1.sh (IP + forwarding), soal_2_2.sh (ping link) | <end-pc>/soal_2_1.sh
+soal3/   <router>/soal_3_1.sh (routing) | armisael/soal_3_2.sh (uji)
+soal4/   gendo/soal_4_1.sh (NAT), soal_4_2.sh | armisael, lilith, semua-node (DNS + uji)
+soal5/   gendo/soal_5_1.sh (gendo.sh final) | armisael/soal_5_1.sh
+soal6/   <end-pc>/soal_6_1.sh
+soal7/   magi-*/soal_7_1.sh | lilith/soal_7_1.sh
+soal8/   pen-pen/soal_8_1.sh, tokyo3-core/soal_8_1.sh | lilith/soal_8_1.sh
+soal9/   shigeru/soal_9_1.sh | lilith/soal_9_1.sh
+soal10/  misato/soal_10_1.sh, gendo/soal_10_1.sh | unit-01/soal_10_1.sh
 ```
 
-Konvensi interface router: **eth0 = uplink** (Gendo: eth0 = NAT1), **eth1 = LAN**, **eth2+ = link ke router anak**.
-Sambungkan kabel di GNS3 sesuai tabel berikut.
+**Topology**
 
-| Router | Interface | IP | Ke |
-|---|---|---|---|
-| Gendo | eth0 | dhcp | NAT1 |
-| Gendo | eth1 | 192.226.4.105/30 | Switch-Cmd |
-| Gendo | eth2 | 192.226.4.117/30 | link ke Yui |
-| Gendo | eth3 | 192.226.4.113/30 | link ke Hikari |
-| Gendo | eth4 | 192.226.4.165/30 | link ke Asuka |
-| Gendo | eth5 | 192.226.4.169/30 | link ke Kaji |
-| Gendo | eth6 | 192.226.4.149/30 | link ke Misato |
-| Gendo | eth7 | 192.226.4.157/30 | link ke Shigeru |
-| Gendo | eth8 | 192.226.4.145/30 | link ke Fuyutsuki |
-| Yui | eth0 | 192.226.4.118/30 | uplink ke Gendo |
-| Yui | eth1 | 192.226.3.1/25 | Switch-Hangar |
-| Yui | eth2 | 192.226.4.109/30 | link ke Rei |
-| Yui | eth3 | 192.226.4.133/30 | link ke Shinji |
-| Yui | eth4 | 192.226.4.137/30 | link ke Mari |
-| Rei | eth0 | 192.226.4.110/30 | uplink ke Yui |
-| Rei | eth1 | 192.226.0.1/23 | Switch-Quarters |
-| Shinji | eth0 | 192.226.4.134/30 | uplink ke Yui |
-| Shinji | eth1 | 192.226.4.1/27 | Switch-Garden |
-| Mari | eth0 | 192.226.4.138/30 | uplink ke Yui |
-| Mari | eth1 | 192.226.4.33/28 | Switch-Dock |
-| Hikari | eth0 | 192.226.4.114/30 | uplink ke Gendo |
-| Hikari | eth1 | 192.226.2.1/24 | Switch-Comm |
-| Hikari | eth2 | 192.226.4.129/30 | link ke Kaworu |
-| Kaworu | eth0 | 192.226.4.130/30 | uplink ke Hikari |
-| Kaworu | eth1 | 192.226.3.225/27 | Switch-Relay |
-| Asuka | eth0 | 192.226.4.166/30 | uplink ke Gendo |
-| Asuka | eth1 | 192.226.4.97/30 | Switch-Archive |
-| Asuka | eth2 | 192.226.4.121/30 | link ke Kensuke |
-| Asuka | eth3 | 192.226.4.141/30 | link ke Ritsuko |
-| Kensuke | eth0 | 192.226.4.122/30 | uplink ke Asuka |
-| Kensuke | eth1 | 192.226.3.129/26 | Switch-Bunker |
-| Ritsuko | eth0 | 192.226.4.142/30 | uplink ke Asuka |
-| Ritsuko | eth1 | 192.226.4.49/29 | Switch-Lab |
-| Kaji | eth0 | 192.226.4.170/30 | uplink ke Gendo |
-| Kaji | eth1 | 192.226.4.101/30 | Switch-Intel |
-| Misato | eth0 | 192.226.4.150/30 | uplink ke Gendo |
-| Misato | eth1 | 192.226.4.65/29 | Switch-Cage |
-| Shigeru | eth0 | 192.226.4.158/30 | uplink ke Gendo |
-| Shigeru | eth1 | 192.226.4.81/29 | Switch-Monolith |
-| Shigeru | eth2 | 192.226.4.161/30 | link ke Makoto |
-| Makoto | eth0 | 192.226.4.162/30 | uplink ke Shigeru |
-| Makoto | eth1 | 192.226.4.89/29 | Switch-Radar |
-| Fuyutsuki | eth0 | 192.226.4.146/30 | uplink ke Gendo |
-| Fuyutsuki | eth1 | 192.226.4.57/29 | Switch-Terminal |
-| Fuyutsuki | eth2 | 192.226.4.125/30 | link ke Maya |
-| Fuyutsuki | eth3 | 192.226.4.153/30 | link ke Toji |
-| Maya | eth0 | 192.226.4.126/30 | uplink ke Fuyutsuki |
-| Maya | eth1 | 192.226.3.193/27 | Switch-Medic |
-| Toji | eth0 | 192.226.4.154/30 | uplink ke Fuyutsuki |
-| Toji | eth1 | 192.226.4.73/29 | Switch-Dogma |
+![](./assets/0-1-topology.png)
 
-## Soal 1: VLSM
+---
 
-Aturan:
-- Kebutuhan LAN = jumlah host + 1 (gateway router); link antar-router = 2 IP (/30).
-- Prefix = prefix terkecil yang muat (2^(32-p) - 2 >= kebutuhan).
-- Urutan alokasi: subnet terbesar dulu. Kalau ukurannya sama: LAN dulu, baru link, lalu urutan tabel.
-  Link diurutkan menurut urutan router anaknya di tabel host (Rei, Hikari, Yui, Kensuke, ...).
-- Gateway = IP usable pertama; node mendapat IP berikutnya dari kiri ke kanan sesuai gambar
-  (Switch-Medic: **Medic-Bay .194, Pen-Pen .195** karena di gambar Medic-Bay ada di kiri).
+## 1. Pembagian IP dengan VLSM
 
-Total terpakai 192.226.0.0 - 192.226.4.171 (1188 alamat, muat di satu /21).
-⭕ = subnet di jalur **Dummy-Plug → Armisael** (Lab → Asuka-Ritsuko → Gendo-Asuka → Gendo-Shigeru → Monolith).
+Prefix kelompok adalah `192.226.0.0/16`. Terdapat 17 LAN (satu per router) dan 16 link antar-router.
+
+Aturan perhitungan:
+- Kebutuhan IP LAN = jumlah host + 1 (gateway router). Link antar-router membutuhkan 2 IP (`/30`).
+- Prefix yang dipakai adalah prefix terkecil yang muat: `2^(32-prefix) - 2 >= kebutuhan`.
+- Alokasi diurutkan dari subnet terbesar. Jika ukurannya sama, LAN didahulukan daripada link, lalu mengikuti urutan tabel. Link diurutkan sesuai urutan router anak di tabel host.
+- Gateway adalah IP usable pertama. Node mendapat IP berikutnya sesuai urutan dari kiri ke kanan di gambar (Switch-Medic: Medic-Bay `.194`, Pen-Pen `.195`).
+
+Total alamat yang terpakai adalah `192.226.0.0` sampai `192.226.4.171` (1188 alamat). Subnet bertanda ⭕ adalah jalur **Dummy-Plug → Armisael**.
+
+### Tabel VLSM
 
 | No | Subnet | Host | Butuh | Network | Prefix | Netmask | Gateway (1st) | Last usable | Broadcast | IP terpakai | Sisa |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -165,20 +82,22 @@ Total terpakai 192.226.0.0 - 192.226.4.171 (1188 alamat, muat di satu /21).
 | 32 | Link Gendo-Asuka ⭕ | 2 router | 2 | 192.226.4.164 | /30 | 255.255.255.252 | 192.226.4.165 | 192.226.4.166 | 192.226.4.167 | 2 | 0 |
 | 33 | Link Gendo-Kaji | 2 router | 2 | 192.226.4.168 | /30 | 255.255.255.252 | 192.226.4.169 | 192.226.4.170 | 192.226.4.171 | 2 | 0 |
 
-### Contoh hitungan satu subnet: Switch-Bunker (Sachiel = 55)
+### Contoh Perhitungan: Switch-Bunker (Sachiel = 55 host)
 
 1. Kebutuhan = 55 host + 1 gateway (Kensuke) = **56 IP**.
-2. /27 → 2^5 - 2 = 30 (kurang); /26 → 2^6 - 2 = **62 ≥ 56** → prefix **/26**, netmask 255.255.255.192.
-3. Alokasi berikutnya yang kosong setelah Hangar (192.226.3.0/25) adalah **192.226.3.128**, dan alamat itu kelipatan 64 sehingga sah untuk /26.
-4. Network 192.226.3.128, gateway 192.226.3.129 (Kensuke eth1), Sachiel 192.226.3.130,
-   usable terakhir 192.226.3.190, broadcast 192.226.3.191.
-5. Terpakai 56, sisa 62 - 56 = **6**.
+2. `/27` hanya menyediakan 2^5 - 2 = 30 IP (kurang), sedangkan `/26` menyediakan 2^6 - 2 = **62 IP** (cukup). Jadi prefix = `/26`, netmask `255.255.255.192`.
+3. Alamat kosong berikutnya setelah Hangar (`192.226.3.0/25`) adalah `192.226.3.128`. Alamat ini kelipatan 64, sehingga valid untuk `/26`.
+4. Network `192.226.3.128`, gateway `192.226.3.129` (Kensuke), Sachiel `192.226.3.130`, usable terakhir `192.226.3.190`, broadcast `192.226.3.191`.
+5. IP terpakai 56, sisa 62 - 56 = **6**.
 
 ### Pohon IP
 
-```
-Pohon VLSM 192.226.0.0/16  ((..)) = subnet jalur Dummy-Plug -> Armisael
+![](./assets/1-1-tree-vlsm.png)
 
+<details>
+<summary>Versi teks</summary>
+
+```
 192.226.0.0/16
 ├── 192.226.0.0/17
 │   ├── 192.226.0.0/18
@@ -265,168 +184,526 @@ Pohon VLSM 192.226.0.0/16  ((..)) = subnet jalur Dummy-Plug -> Armisael
 │   └── 192.226.64.0/18  (free)
 └── 192.226.128.0/17  (free)
 ```
+</details>
 
-## Soal 2: IP dan IP forwarding
+---
 
-`soal2/<router>.sh` menulis `/etc/network/interfaces` (Gendo: `eth0 inet dhcp`, interface lain `inet static` + address/netmask),
-lalu langsung menerapkan IP yang sama dengan `ip addr` agar tidak perlu restart, dan menyalakan `net.ipv4.ip_forward=1`.
-Isi heredoc itu juga bisa ditempel ke GNS3 *Edit network configuration*.
-Bukti: `ip -br a` di tiap router dan `bash ping_links.sh <router>` (ping ujung-ujung link).
+## 2. Konfigurasi IP Router dan Client
 
-## Soal 3: Routing statis (diringkas)
+Semua node di-deploy sesuai topologi. Setiap `soal_2_1.sh` terlebih dahulu **membersihkan config lama** (IP, rute, iptables, dan `/etc/network/interfaces`), lalu memasang IP baru dan mengaktifkan `net.ipv4.ip_forward=1` di router.
+Hanya Gendou yang terhubung ke NAT1 dan mendapat IP lewat DHCP. Karena image debinet tidak memiliki `dhclient`, DHCP dijalankan memakai busybox bawaan GNS3 (`/gns3/bin/busybox udhcpc`).
 
-Router selain Gendo: 1 default route ke atas + rute untuk subnet di bawahnya. Gendo: default ke NAT1 (DHCP) + rute per cabang.
-Ringkasan: **Monolith 192.226.4.80/29 + Radar 192.226.4.88/29 = 192.226.4.80/28** (cabang Shigeru) adalah satu-satunya
-kumpulan subnet satu cabang yang tepat bergabung menjadi satu CIDR. Pasangan lain tidak sejajar (mis. 4.132/30 + 4.136/30 bukan /29 yang valid).
+### Konfigurasi Interface Router
 
-| Router | Tujuan | Via |
+#### Gendou
+
+| Interface | Terhubung ke | IP |
 |---|---|---|
-| Gendo | default | NAT1 (DHCP) |
-| Gendo | 192.226.0.0/23 | 192.226.4.118 (Yui) |
-| Gendo | 192.226.3.0/25 | 192.226.4.118 (Yui) |
-| Gendo | 192.226.4.0/27 | 192.226.4.118 (Yui) |
-| Gendo | 192.226.4.32/28 | 192.226.4.118 (Yui) |
-| Gendo | 192.226.4.108/30 | 192.226.4.118 (Yui) |
-| Gendo | 192.226.4.132/30 | 192.226.4.118 (Yui) |
-| Gendo | 192.226.4.136/30 | 192.226.4.118 (Yui) |
-| Gendo | 192.226.2.0/24 | 192.226.4.114 (Hikari) |
-| Gendo | 192.226.3.224/27 | 192.226.4.114 (Hikari) |
-| Gendo | 192.226.4.128/30 | 192.226.4.114 (Hikari) |
-| Gendo | 192.226.3.128/26 | 192.226.4.166 (Asuka) |
-| Gendo | 192.226.4.48/29 | 192.226.4.166 (Asuka) |
-| Gendo | 192.226.4.96/30 | 192.226.4.166 (Asuka) |
-| Gendo | 192.226.4.120/30 | 192.226.4.166 (Asuka) |
-| Gendo | 192.226.4.140/30 | 192.226.4.166 (Asuka) |
-| Gendo | 192.226.4.100/30 | 192.226.4.170 (Kaji) |
-| Gendo | 192.226.4.64/29 | 192.226.4.150 (Misato) |
-| Gendo | 192.226.4.80/28 | 192.226.4.158 (Shigeru) |
-| Gendo | 192.226.4.160/30 | 192.226.4.158 (Shigeru) |
-| Gendo | 192.226.3.192/27 | 192.226.4.146 (Fuyutsuki) |
-| Gendo | 192.226.4.56/29 | 192.226.4.146 (Fuyutsuki) |
-| Gendo | 192.226.4.72/29 | 192.226.4.146 (Fuyutsuki) |
-| Gendo | 192.226.4.124/30 | 192.226.4.146 (Fuyutsuki) |
-| Gendo | 192.226.4.152/30 | 192.226.4.146 (Fuyutsuki) |
-| Yui | default | (uplink) |
-| Yui | 192.226.0.0/23 | 192.226.4.110 (Rei) |
-| Yui | 192.226.4.0/27 | 192.226.4.134 (Shinji) |
-| Yui | 192.226.4.32/28 | 192.226.4.138 (Mari) |
-| Rei | default | (uplink) |
-| Shinji | default | (uplink) |
-| Mari | default | (uplink) |
-| Hikari | default | (uplink) |
-| Hikari | 192.226.3.224/27 | 192.226.4.130 (Kaworu) |
-| Kaworu | default | (uplink) |
-| Asuka | default | (uplink) |
-| Asuka | 192.226.3.128/26 | 192.226.4.122 (Kensuke) |
-| Asuka | 192.226.4.48/29 | 192.226.4.142 (Ritsuko) |
-| Kensuke | default | (uplink) |
-| Ritsuko | default | (uplink) |
-| Kaji | default | (uplink) |
-| Misato | default | (uplink) |
-| Shigeru | default | (uplink) |
-| Shigeru | 192.226.4.88/29 | 192.226.4.162 (Makoto) |
-| Makoto | default | (uplink) |
-| Fuyutsuki | default | (uplink) |
-| Fuyutsuki | 192.226.3.192/27 | 192.226.4.126 (Maya) |
-| Fuyutsuki | 192.226.4.72/29 | 192.226.4.154 (Toji) |
-| Maya | default | (uplink) |
-| Toji | default | (uplink) |
+| `eth0` | NAT1 | DHCP |
+| `eth1` | link ke Yui | `192.226.4.117/30` |
+| `eth2` | link ke Hikari | `192.226.4.113/30` |
+| `eth3` | link ke Asuka | `192.226.4.165/30` |
+| `eth4` | link ke Kaji | `192.226.4.169/30` |
+| `eth5` | link ke Misato | `192.226.4.149/30` |
+| `eth6` | link ke Shigeru | `192.226.4.157/30` |
+| `eth7` | link ke Fuyutsuki | `192.226.4.145/30` |
+| `eth8` | Switch-Cmd | `192.226.4.105/30` |
 
-## Soal 4: NAT dan DNS
+#### Yui
 
-- `iptables -t nat -A POSTROUTING -s 192.226.0.0/16 -o eth0 -j MASQUERADE` di Gendo.
-  MASQUERADE mengambil IP eth0 saat paket keluar, jadi tidak perlu diubah walaupun IP dari NAT1 berganti.
-  Rule hanya mengenai paket dari prefix internal yang **keluar lewat eth0**, sehingga traffic antar-LAN tetap membawa IP asli.
-- `soal4/dns.sh` di semua node mengisi `/etc/resolv.conf` (8.8.8.8, cadangan 192.168.122.1 = DNS NAT1).
-- Bukti: `ping 8.8.8.8` dan `ping deb.debian.org` dari Armisael & Lilith, lalu `iptables -t nat -L POSTROUTING -n -v` di Gendo.
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Gendo | `192.226.4.118/30` |
+| `eth1` | Switch-Hangar | `192.226.3.1/25` |
+| `eth2` | link ke Mari | `192.226.4.137/30` |
+| `eth3` | link ke Rei | `192.226.4.109/30` |
+| `eth4` | link ke Shinji | `192.226.4.133/30` |
 
-## Soal 5: Firewall Gendo
+#### Rei
 
-Policy INPUT dan FORWARD = DROP, dengan izin:
-- `lo`, DHCP dari NAT1 (udp 67→68)
-- (a) `ESTABLISHED,RELATED` di INPUT & FORWARD
-- (b) `! -i eth0 -s 192.226.0.0/16 -o eth0` (internal ke internet)
-- (c) `! -i eth0 -s 192.226.0.0/16 -d 192.226.0.0/16 ! -o eth0` (antar-LAN)
-- (d) `! -i eth0 -s 192.226.0.0/16` di INPUT (internal ke Gendo)
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Yui | `192.226.4.110/30` |
+| `eth1` | Switch-Quarters | `192.226.0.1/23` |
 
-Koneksi baru dari sisi NAT1 tidak cocok dengan rule mana pun, sehingga jatuh ke policy DROP. Bukti: `iptables -S`, dan ping 8.8.8.8 dari Armisael.
+#### Shinji
 
-## Soal 6: IP statis node
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Yui | `192.226.4.134/30` |
+| `eth1` | Switch-Garden | `192.226.4.1/27` |
 
-`soal6/<node>.sh` menulis `/etc/network/interfaces` (GNS3 menyimpan `/etc/network` secara persisten dan menjalankan `ifup` saat boot)
-lalu langsung menerapkan IP, gateway, dan resolv.conf. Bukti di Unit-01: `ip -br a` dan `ping 192.226.4.65`.
+#### Mari
 
-| Node | Switch | IP | Gateway |
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Yui | `192.226.4.138/30` |
+| `eth1` | Switch-Dock | `192.226.4.33/28` |
+
+#### Hikari
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Gendo | `192.226.4.114/30` |
+| `eth1` | link ke Kaworu | `192.226.4.129/30` |
+| `eth2` | Switch-Comm | `192.226.2.1/24` |
+
+#### Kaworu
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Hikari | `192.226.4.130/30` |
+| `eth1` | Switch-Relay | `192.226.3.225/27` |
+
+#### Asuka
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Gendo | `192.226.4.166/30` |
+| `eth1` | Switch-Archive | `192.226.4.97/30` |
+| `eth2` | link ke Ritsuko | `192.226.4.141/30` |
+| `eth3` | link ke Kensuke | `192.226.4.121/30` |
+
+#### Kensuke
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Asuka | `192.226.4.122/30` |
+| `eth1` | Switch-Bunker | `192.226.3.129/26` |
+
+#### Ritsuko
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Asuka | `192.226.4.142/30` |
+| `eth1` | Switch-Lab | `192.226.4.49/29` |
+
+#### Kaji
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Gendo | `192.226.4.170/30` |
+| `eth1` | Switch-Intel | `192.226.4.101/30` |
+
+#### Misato
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Gendo | `192.226.4.150/30` |
+| `eth1` | Switch-Cage | `192.226.4.65/29` |
+
+#### Shigeru
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Gendo | `192.226.4.158/30` |
+| `eth1` | Switch-Monolith | `192.226.4.81/29` |
+| `eth2` | link ke Makoto | `192.226.4.161/30` |
+
+#### Makoto
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Shigeru | `192.226.4.162/30` |
+| `eth1` | Switch-Radar | `192.226.4.89/29` |
+
+#### Fuyutsuki
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Gendo | `192.226.4.146/30` |
+| `eth1` | Switch-Terminal | `192.226.4.57/29` |
+| `eth2` | link ke Maya | `192.226.4.125/30` |
+| `eth3` | link ke Toji | `192.226.4.153/30` |
+
+#### Maya
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Fuyutsuki | `192.226.4.126/30` |
+| `eth1` | Switch-Medic | `192.226.3.193/27` |
+
+#### Toji
+
+| Interface | Terhubung ke | IP |
+|---|---|---|
+| `eth0` | uplink ke Fuyutsuki | `192.226.4.154/30` |
+| `eth1` | Switch-Dogma | `192.226.4.73/29` |
+
+### Konfigurasi Client
+
+#### Switch-Quarters
+
+Switch-Quarters terhubung ke `eth1` pada Rei.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| quarters | `192.226.0.2/23` | `192.226.0.1` |
+
+#### Switch-Comm
+
+Switch-Comm terhubung ke `eth2` pada Hikari.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| comm-net | `192.226.2.2/24` | `192.226.2.1` |
+
+#### Switch-Hangar
+
+Switch-Hangar terhubung ke `eth1` pada Yui.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| hangar-crew | `192.226.3.2/25` | `192.226.3.1` |
+
+#### Switch-Bunker
+
+Switch-Bunker terhubung ke `eth1` pada Kensuke.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| sachiel | `192.226.3.130/26` | `192.226.3.129` |
+
+#### Switch-Medic
+
+Switch-Medic terhubung ke `eth1` pada Maya.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| medic-bay | `192.226.3.194/27` | `192.226.3.193` |
+| pen-pen | `192.226.3.195/27` | `192.226.3.193` |
+
+#### Switch-Relay
+
+Switch-Relay terhubung ke `eth1` pada Kaworu.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| relay-node | `192.226.3.226/27` | `192.226.3.225` |
+
+#### Switch-Garden
+
+Switch-Garden terhubung ke `eth1` pada Shinji.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| garden-staff | `192.226.4.2/27` | `192.226.4.1` |
+
+#### Switch-Dock
+
+Switch-Dock terhubung ke `eth1` pada Mari.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| dock-crew | `192.226.4.34/28` | `192.226.4.33` |
+
+#### Switch-Lab
+
+Switch-Lab terhubung ke `eth1` pada Ritsuko.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| entry-plug | `192.226.4.50/29` | `192.226.4.49` |
+| dummy-plug | `192.226.4.51/29` | `192.226.4.49` |
+
+#### Switch-Terminal
+
+Switch-Terminal terhubung ke `eth1` pada Fuyutsuki.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| magi-casper | `192.226.4.58/29` | `192.226.4.57` |
+| magi-balthasar | `192.226.4.59/29` | `192.226.4.57` |
+| magi-melchior | `192.226.4.60/29` | `192.226.4.57` |
+
+#### Switch-Cage
+
+Switch-Cage terhubung ke `eth1` pada Misato.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| unit-01 | `192.226.4.66/29` | `192.226.4.65` |
+| unit-02 | `192.226.4.67/29` | `192.226.4.65` |
+| unit-00 | `192.226.4.68/29` | `192.226.4.65` |
+
+#### Switch-Dogma
+
+Switch-Dogma terhubung ke `eth1` pada Toji.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| lilith | `192.226.4.74/29` | `192.226.4.73` |
+| adam | `192.226.4.75/29` | `192.226.4.73` |
+
+#### Switch-Monolith
+
+Switch-Monolith terhubung ke `eth1` pada Shigeru.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| zeruel | `192.226.4.82/29` | `192.226.4.81` |
+| armisael | `192.226.4.83/29` | `192.226.4.81` |
+
+#### Switch-Radar
+
+Switch-Radar terhubung ke `eth1` pada Makoto.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| radar-array | `192.226.4.90/29` | `192.226.4.89` |
+
+#### Switch-Archive
+
+Switch-Archive terhubung ke `eth1` pada Asuka.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| archive-vault | `192.226.4.98/30` | `192.226.4.97` |
+
+#### Switch-Intel
+
+Switch-Intel terhubung ke `eth1` pada Kaji.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| spy | `192.226.4.102/30` | `192.226.4.101` |
+
+#### Switch-Cmd
+
+Switch-Cmd terhubung ke `eth8` pada Gendou.
+
+| Node | IP Address | Gateway |
+|---|---|---|
+| tokyo3-core | `192.226.4.106/30` | `192.226.4.105` |
+
+**`ip -br a` di tiap router**
+
+![](./assets/2-1-ip-br-router.png)
+
+**Ping dua ujung link router ke router** (`soal_2_2.sh`)
+
+![](./assets/2-2-ping-link.png)
+
+---
+
+## 3. Routing Statis
+
+Router selain Gendou hanya memiliki satu default route ke router di atasnya, ditambah rute untuk subnet di bawahnya. Gendou memakai default route ke NAT1 (dari DHCP) dan rute ke setiap cabang.
+Subnet dalam satu cabang yang bisa digabung tepat menjadi satu CIDR diringkas: **Monolith `192.226.4.80/29` + Radar `192.226.4.88/29` = `192.226.4.80/28`** pada cabang Shigeru.
+Subnet lain tidak sejajar sehingga tidak bisa diringkas (contoh: `4.132/30` + `4.136/30` bukan `/29` yang valid).
+
+| Router | Tujuan | Next hop |
+|---|---|---|
+| Gendou | `default` | NAT1 (DHCP) |
+| Gendou | `192.226.0.0/23` | `192.226.4.118` (Yui) |
+| Gendou | `192.226.3.0/25` | `192.226.4.118` (Yui) |
+| Gendou | `192.226.4.0/27` | `192.226.4.118` (Yui) |
+| Gendou | `192.226.4.32/28` | `192.226.4.118` (Yui) |
+| Gendou | `192.226.4.108/30` | `192.226.4.118` (Yui) |
+| Gendou | `192.226.4.132/30` | `192.226.4.118` (Yui) |
+| Gendou | `192.226.4.136/30` | `192.226.4.118` (Yui) |
+| Gendou | `192.226.2.0/24` | `192.226.4.114` (Hikari) |
+| Gendou | `192.226.3.224/27` | `192.226.4.114` (Hikari) |
+| Gendou | `192.226.4.128/30` | `192.226.4.114` (Hikari) |
+| Gendou | `192.226.3.128/26` | `192.226.4.166` (Asuka) |
+| Gendou | `192.226.4.48/29` | `192.226.4.166` (Asuka) |
+| Gendou | `192.226.4.96/30` | `192.226.4.166` (Asuka) |
+| Gendou | `192.226.4.120/30` | `192.226.4.166` (Asuka) |
+| Gendou | `192.226.4.140/30` | `192.226.4.166` (Asuka) |
+| Gendou | `192.226.4.100/30` | `192.226.4.170` (Kaji) |
+| Gendou | `192.226.4.64/29` | `192.226.4.150` (Misato) |
+| Gendou | `192.226.4.80/28` | `192.226.4.158` (Shigeru) |
+| Gendou | `192.226.4.160/30` | `192.226.4.158` (Shigeru) |
+| Gendou | `192.226.3.192/27` | `192.226.4.146` (Fuyutsuki) |
+| Gendou | `192.226.4.56/29` | `192.226.4.146` (Fuyutsuki) |
+| Gendou | `192.226.4.72/29` | `192.226.4.146` (Fuyutsuki) |
+| Gendou | `192.226.4.124/30` | `192.226.4.146` (Fuyutsuki) |
+| Gendou | `192.226.4.152/30` | `192.226.4.146` (Fuyutsuki) |
+| Yui | `default` | `192.226.4.117` (Gendou) |
+| Yui | `192.226.0.0/23` | `192.226.4.110` (Rei) |
+| Yui | `192.226.4.0/27` | `192.226.4.134` (Shinji) |
+| Yui | `192.226.4.32/28` | `192.226.4.138` (Mari) |
+| Rei | `default` | `192.226.4.109` (Yui) |
+| Shinji | `default` | `192.226.4.133` (Yui) |
+| Mari | `default` | `192.226.4.137` (Yui) |
+| Hikari | `default` | `192.226.4.113` (Gendou) |
+| Hikari | `192.226.3.224/27` | `192.226.4.130` (Kaworu) |
+| Kaworu | `default` | `192.226.4.129` (Hikari) |
+| Asuka | `default` | `192.226.4.165` (Gendou) |
+| Asuka | `192.226.3.128/26` | `192.226.4.122` (Kensuke) |
+| Asuka | `192.226.4.48/29` | `192.226.4.142` (Ritsuko) |
+| Kensuke | `default` | `192.226.4.121` (Asuka) |
+| Ritsuko | `default` | `192.226.4.141` (Asuka) |
+| Kaji | `default` | `192.226.4.169` (Gendou) |
+| Misato | `default` | `192.226.4.149` (Gendou) |
+| Shigeru | `default` | `192.226.4.157` (Gendou) |
+| Shigeru | `192.226.4.88/29` | `192.226.4.162` (Makoto) |
+| Makoto | `default` | `192.226.4.161` (Shigeru) |
+| Fuyutsuki | `default` | `192.226.4.145` (Gendou) |
+| Fuyutsuki | `192.226.3.192/27` | `192.226.4.126` (Maya) |
+| Fuyutsuki | `192.226.4.72/29` | `192.226.4.154` (Toji) |
+| Maya | `default` | `192.226.4.125` (Fuyutsuki) |
+| Toji | `default` | `192.226.4.153` (Fuyutsuki) |
+
+**Armisael ping Lilith, Sachiel, dan Comm-Net**
+
+![](./assets/3-1-ping-armisael.png)
+
+---
+
+## 4. NAT dan DNS
+
+Seluruh jaringan internal mendapat akses internet lewat Gendou:
+
+```bash
+iptables -t nat -A POSTROUTING -s 192.226.0.0/16 -o eth0 -j MASQUERADE
+```
+
+- `MASQUERADE` memakai IP `eth0` yang aktif saat paket keluar, sehingga konfigurasi tidak perlu diubah walaupun IP dari NAT1 berganti.
+- Rule hanya berlaku untuk paket dari prefix internal yang **keluar lewat `eth0`**. Traffic antar-LAN tidak melewati `eth0`, sehingga tetap membawa alamat asli pengirimnya.
+- Semua node diberi resolver (`nameserver 8.8.8.8`, cadangan `192.168.122.1`) agar bisa me-resolve domain sebelum memasang paket.
+
+**Ping 8.8.8.8 dan deb.debian.org dari Armisael dan Lilith**
+
+![](./assets/4-1-ping-armisael.png)
+![](./assets/4-2-ping-lilith.png)
+
+**Counter rule NAT**
+
+![](./assets/4-3-nat-counter.png)
+
+---
+
+## 5. Firewall Gendou
+
+Policy `INPUT` dan `FORWARD` diubah menjadi `DROP`, lalu hanya traffic berikut yang diizinkan:
+
+| Rule | Keterangan |
+|---|---|
+| `-A INPUT -i lo -j ACCEPT` | loopback |
+| `-A INPUT/FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT` | (a) balasan koneksi yang sudah ada |
+| `-A INPUT -i eth0 -p udp --sport 67 --dport 68 -j ACCEPT` | DHCP dari NAT1 |
+| `-A INPUT ! -i eth0 -s 192.226.0.0/16 -j ACCEPT` | (d) internal ke Gendou |
+| `-A FORWARD ! -i eth0 -s 192.226.0.0/16 -o eth0 -j ACCEPT` | (b) internal ke internet |
+| `-A FORWARD ! -i eth0 -s 192.226.0.0/16 -d 192.226.0.0/16 ! -o eth0 -j ACCEPT` | (c) antar-LAN |
+
+Koneksi baru dari sisi NAT1 tidak cocok dengan rule mana pun, sehingga jatuh ke policy `DROP`. Konfigurasi soal 2 sampai 5 seluruhnya ada di `soal5/gendo/soal_5_1.sh` (`gendo.sh`).
+
+**`iptables -S` di Gendou**
+
+![](./assets/5-1-iptables-gendou.png)
+
+**Ping 8.8.8.8 dari Armisael**
+
+![](./assets/5-2-ping-armisael.png)
+
+---
+
+## 6. IP Statis Node
+
+Setiap node non-router diberi IP statis dan gateway sesuai tabel di soal 2. Konfigurasi ditulis ke `/etc/network/interfaces` agar bertahan setelah restart, karena GNS3 menyimpan `/etc/network` secara persisten dan menjalankan `ifup` saat boot.
+
+```
+auto eth0
+iface eth0 inet static
+    address 192.226.4.66
+    netmask 255.255.255.248
+    gateway 192.226.4.65
+    up echo "nameserver 8.8.8.8" > /etc/resolv.conf
+```
+
+**`ip -br a` dan ping ke gateway di Unit-01**
+
+![](./assets/6-1-unit01.png)
+
+---
+
+## 7. Membangunkan MAGI
+
+Di setiap MAGI dipasang `iptables` dan `netcat-traditional`, lalu listener dijalankan di dalam loop sehingga tetap hidup setelah menerima koneksi. Pesan yang diterima disimpan ke `/root/nc_<port>.log`.
+
+| Node | IP | Port |
+|---|---|---|
+| Magi-Casper | `192.226.4.58` | 5000 |
+| Magi-Balthasar | `192.226.4.59` | 5000, 5001 |
+| Magi-Melchior | `192.226.4.60` | 5000 |
+
+Dari Lilith dikirim pesan dengan `echo "..." | nc.traditional -q 1 -w 3 <ip> <port>`.
+
+**Pengiriman dari Lilith**
+
+![](./assets/7-1-lilith-send.png)
+
+**Pesan yang diterima di tiap MAGI**
+
+![](./assets/7-2-casper.png)
+![](./assets/7-3-balthasar.png)
+![](./assets/7-4-melchior.png)
+
+---
+
+## 8. Kondisi Normal Pen-Pen dan Tokyo3-Core
+
+| Node | IP | Port | Balasan |
 |---|---|---|---|
-| quarters | Switch-Quarters | 192.226.0.2/23 | 192.226.0.1 |
-| comm-net | Switch-Comm | 192.226.2.2/24 | 192.226.2.1 |
-| hangar-crew | Switch-Hangar | 192.226.3.2/25 | 192.226.3.1 |
-| sachiel | Switch-Bunker | 192.226.3.130/26 | 192.226.3.129 |
-| medic-bay | Switch-Medic | 192.226.3.194/27 | 192.226.3.193 |
-| pen-pen | Switch-Medic | 192.226.3.195/27 | 192.226.3.193 |
-| relay-node | Switch-Relay | 192.226.3.226/27 | 192.226.3.225 |
-| garden-staff | Switch-Garden | 192.226.4.2/27 | 192.226.4.1 |
-| dock-crew | Switch-Dock | 192.226.4.34/28 | 192.226.4.33 |
-| entry-plug | Switch-Lab | 192.226.4.50/29 | 192.226.4.49 |
-| dummy-plug | Switch-Lab | 192.226.4.51/29 | 192.226.4.49 |
-| magi-casper | Switch-Terminal | 192.226.4.58/29 | 192.226.4.57 |
-| magi-balthasar | Switch-Terminal | 192.226.4.59/29 | 192.226.4.57 |
-| magi-melchior | Switch-Terminal | 192.226.4.60/29 | 192.226.4.57 |
-| unit-01 | Switch-Cage | 192.226.4.66/29 | 192.226.4.65 |
-| unit-02 | Switch-Cage | 192.226.4.67/29 | 192.226.4.65 |
-| unit-00 | Switch-Cage | 192.226.4.68/29 | 192.226.4.65 |
-| lilith | Switch-Dogma | 192.226.4.74/29 | 192.226.4.73 |
-| adam | Switch-Dogma | 192.226.4.75/29 | 192.226.4.73 |
-| zeruel | Switch-Monolith | 192.226.4.82/29 | 192.226.4.81 |
-| armisael | Switch-Monolith | 192.226.4.83/29 | 192.226.4.81 |
-| radar-array | Switch-Radar | 192.226.4.90/29 | 192.226.4.89 |
-| archive-vault | Switch-Archive | 192.226.4.98/30 | 192.226.4.97 |
-| spy | Switch-Intel | 192.226.4.102/30 | 192.226.4.101 |
-| tokyo3-core | Switch-Cmd | 192.226.4.106/30 | 192.226.4.105 |
+| Pen-Pen | `192.226.3.195` | 80 | `Welcome to Pen-Pen` |
+| Tokyo3-Core | `192.226.4.106` | 80 | `Welcome to Tokyo3-Core` |
+| Tokyo3-Core | `192.226.4.106` | 8080 | `syifa imutz` |
 
-## Soal 7: MAGI
+Port yang tidak dilayani (misalnya 22) langsung dijawab **TCP RST** oleh kernel. Akibatnya `nc` langsung keluar dengan `Connection refused` (exit 1, durasi beberapa ms), bukan menunggu sampai timeout `-w 3`.
 
-`/root/magi-*.sh`: `apt-get install iptables netcat-traditional`, lalu listener di dalam loop
-(`while true; do nc.traditional -l -p PORT >> /root/nc_PORT.log; done`). Casper: 5000, Balthasar: 5000 & 5001, Melchior: 5000.
-Di Lilith jalankan `soal7/lilith.sh`, lalu `cat /root/nc_5000.log` (dan `nc_5001.log` di Balthasar).
+**nc dari Lilith ke port 80, 8080, dan 22**
 
-## Soal 8: Pen-Pen dan Tokyo3-Core
+![](./assets/8-1-lilith-nc.png)
 
-Port 80 menjawab `Welcome to $(hostname)`, Tokyo3-Core:8080 menjawab `syifa imutz`.
-`soal8/lilith.sh` menguji ketiga port dan port 22. Port yang tidak punya listener dijawab RST oleh kernel,
-jadi nc langsung keluar dengan *Connection refused* (exit ≠ 0, durasi sekitar 0 detik), bukan menunggu timeout `-w 3`.
+---
 
-## Soal 9: break_routing.sh di Shigeru
+## 9. Sabotase Jalur Belakang (break_routing.sh di Shigeru)
 
-Gejala: Armisael bisa ping gateway sendiri (Shigeru eth1), tapi Lilith tidak mendapat balasan. Berarti LAN Monolith masih sehat,
-dan yang rusak ada di jalur **forwarding/routing** Shigeru (jalur pergi atau jalur balik).
-`soal9/shigeru.sh` menyimpan kondisi rusak ke `/root/soal9_before.txt` **sebelum** memperbaiki, lalu mengembalikan:
+**Gejala:** Armisael masih bisa ping gateway-nya sendiri (Shigeru `eth1`), tetapi Lilith tidak mendapat balasan dari Armisael. Artinya LAN Monolith masih sehat, dan yang rusak adalah jalur **forwarding/routing** di Shigeru (arah pergi atau arah pulang).
 
-| Kemungkinan sabotase | Kenapa gejalanya begitu | Perbaikan di script |
+`soal9/shigeru/soal_9_1.sh` menyimpan kondisi rusak ke `/root/soal9_before.txt`, memperbaiki, lalu menampilkan `diff` sebelum dan sesudah perbaikan.
+
+**Penyebab yang ditemukan:**
+
+| Penyebab | Kenapa gejalanya begitu | Perbaikan |
 |---|---|---|
-| `ip_forward=0` | Shigeru masih menjawab ping ke dirinya sendiri, tapi tidak meneruskan paket | `ip_forward=1` |
-| default route dihapus / diganti ke next-hop salah | balasan Armisael ke Lilith (192.226.4.74) tidak tahu jalan pulang | `ip route replace default via 192.226.4.157` |
-| rute blackhole/unreachable/prohibit ke Dogma, atau `ip rule` + tabel lain | hanya tujuan tertentu yang "hilang" | hapus rute statis & ip rule non-default, pasang ulang |
-| `rp_filter=1` + rute asimetris | balasan dibuang karena dianggap spoof | `rp_filter=0` |
-| iptables FORWARD DROP / rule DROP icmp / SNAT aneh | paket dibuang atau diubah saat diteruskan | flush semua tabel, policy ACCEPT (Shigeru belum punya rule sebelum soal 18) |
-| interface down / IP salah / MTU / tc netem | link ke Gendo putus atau paket hilang | `setip` ulang, MTU 1500, hapus qdisc |
+| _(isi dari diff)_ | | |
 
-Setelah dijalankan, script menampilkan `diff before after`. Penyebab sebenarnya ada di diff itu, dan itulah yang dijelaskan di laporan.
-Bukti: `ping 192.226.4.83` dari Lilith.
+<details>
+<summary>Kemungkinan penyebab yang diperiksa oleh script</summary>
 
-## Soal 10: break_nat.sh di Misato & Gendo
+- `ip_forward=0`: Shigeru masih menjawab ping ke dirinya sendiri, tetapi tidak meneruskan paket.
+- Default route hilang atau next-hop salah: balasan Armisael ke Lilith tidak tahu jalan pulang.
+- Rute blackhole/unreachable/prohibit, atau `ip rule` ke tabel lain.
+- `rp_filter=1` dengan rute asimetris: balasan dianggap spoof lalu dibuang.
+- Rule iptables `DROP` atau SNAT di `FORWARD`.
+- Interface down, IP salah, MTU, atau `tc netem`.
+</details>
 
-Gejala: Cage tidak bisa ke 8.8.8.8, Cage ke Lilith normal, Spy (Intel) normal.
-Artinya routing dan forwarding antar-LAN tidak rusak. Yang rusak adalah **terjemahan alamat untuk traffic Cage yang keluar ke internet**.
-Pola yang cocok: di Gendo, rule NAT/FORWARD diubah supaya tidak lagi mengenai source 192.226.4.64/29
-(mis. `RETURN`/`ACCEPT` tanpa NAT untuk Cage, atau MASQUERADE yang -s nya dipersempit), dan/atau di Misato ditambahkan
-SNAT/MASQUERADE yang mengubah source Cage menjadi alamat yang tidak dikenali Gendo sebagai internal,
-sehingga Gendo tidak menerjemahkannya atau FORWARD (b) menolaknya.
-Spy lewat Kaji yang tidak disabotase dan tidak cocok dengan rule rusak di Gendo, jadi tetap normal. Antar-LAN tidak keluar eth0, jadi tidak terkena NAT.
+**Lilith ping Armisael setelah perbaikan**
 
-Perbaikan:
-- `soal10/misato.sh`: menyimpan kondisi rusak ke `/root/soal10_before.txt`, flush seluruh tabel iptables (Misato **tidak boleh** NAT), pasang ulang IP dan rute.
-- `soal10/gendo.sh`: menyimpan kondisi rusak, flush, lalu memasang ulang konfigurasi final soal 2-5 dan `conntrack -F` (entri NAT lama bisa nyangkut).
+![](./assets/9-1-lilith-ping-armisael.png)
 
-**Alamat sumber diterjemahkan hanya di Gendo** (MASQUERADE keluar eth0). Bukti: `ping 8.8.8.8` dari Unit-01,
-dan di Gendo `iptables -t nat -L POSTROUTING -n -v` (counter naik) serta `conntrack -L -p icmp`.
+---
+
+## 10. Pilot Terkunci di Dalam (break_nat.sh di Misato dan Gendou)
+
+**Gejala:** Unit-01, Unit-02, dan Unit-00 tidak bisa ping 8.8.8.8, padahal ping ke Lilith normal dan Spy (Intel) juga baik-baik saja.
+Artinya routing antar-LAN tidak rusak. Yang rusak adalah **penerjemahan alamat traffic Cage yang keluar ke internet**.
+
+**Kenapa Cage terdampak tapi Intel tidak:** _(isi dari diff)_. Contoh: rule di Gendou dibuat agar tidak lagi meng-NAT source `192.226.4.64/29`, dan/atau Misato melakukan SNAT sehingga source Cage tidak lagi dikenali Gendou sebagai internal. Spy lewat Kaji yang tidak disabotase dan tidak cocok dengan rule yang rusak. Traffic antar-LAN tidak keluar `eth0`, sehingga tidak terkena NAT.
+
+**Perbaikan:**
+- Misato (`soal10/misato/soal_10_1.sh`): flush seluruh tabel iptables (Misato tidak boleh melakukan NAT), lalu pasang ulang IP dan rute.
+- Gendou (`soal10/gendo/soal_10_1.sh`): flush, pasang ulang konfigurasi final soal 2 sampai 5, lalu `conntrack -F`.
+
+**Alamat sumber hanya diterjemahkan di Gendou** (`MASQUERADE` keluar `eth0`).
+
+**Unit-01 ping 8.8.8.8**
+
+![](./assets/10-1-unit01-ping.png)
+
+**Counter NAT dan conntrack di Gendou**
+
+![](./assets/10-2-gendou-nat.png)

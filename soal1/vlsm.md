@@ -40,3 +40,88 @@ Kebutuhan LAN = jumlah host + 1 (gateway router). Link = 2.
 | 31 | Link Shigeru-Makoto | 2 router | 2 | 192.226.4.160 | /30 | 255.255.255.252 | 192.226.4.161 | 192.226.4.162 | 192.226.4.163 | 2 | 0 |
 | 32 | Link Gendo-Asuka ⭕ | 2 router | 2 | 192.226.4.164 | /30 | 255.255.255.252 | 192.226.4.165 | 192.226.4.166 | 192.226.4.167 | 2 | 0 |
 | 33 | Link Gendo-Kaji | 2 router | 2 | 192.226.4.168 | /30 | 255.255.255.252 | 192.226.4.169 | 192.226.4.170 | 192.226.4.171 | 2 | 0 |
+
+## IP tiap node (gateway = IP usable pertama, node berikutnya kiri ke kanan sesuai gambar)
+
+| Node | Switch | IP | Netmask | Gateway |
+|---|---|---|---|---|
+| quarters | Switch-Quarters | 192.226.0.2/23 | 255.255.254.0 | 192.226.0.1 |
+| comm-net | Switch-Comm | 192.226.2.2/24 | 255.255.255.0 | 192.226.2.1 |
+| hangar-crew | Switch-Hangar | 192.226.3.2/25 | 255.255.255.128 | 192.226.3.1 |
+| sachiel | Switch-Bunker | 192.226.3.130/26 | 255.255.255.192 | 192.226.3.129 |
+| medic-bay | Switch-Medic | 192.226.3.194/27 | 255.255.255.224 | 192.226.3.193 |
+| pen-pen | Switch-Medic | 192.226.3.195/27 | 255.255.255.224 | 192.226.3.193 |
+| relay-node | Switch-Relay | 192.226.3.226/27 | 255.255.255.224 | 192.226.3.225 |
+| garden-staff | Switch-Garden | 192.226.4.2/27 | 255.255.255.224 | 192.226.4.1 |
+| dock-crew | Switch-Dock | 192.226.4.34/28 | 255.255.255.240 | 192.226.4.33 |
+| entry-plug | Switch-Lab | 192.226.4.50/29 | 255.255.255.248 | 192.226.4.49 |
+| dummy-plug | Switch-Lab | 192.226.4.51/29 | 255.255.255.248 | 192.226.4.49 |
+| magi-casper | Switch-Terminal | 192.226.4.58/29 | 255.255.255.248 | 192.226.4.57 |
+| magi-balthasar | Switch-Terminal | 192.226.4.59/29 | 255.255.255.248 | 192.226.4.57 |
+| magi-melchior | Switch-Terminal | 192.226.4.60/29 | 255.255.255.248 | 192.226.4.57 |
+| unit-01 | Switch-Cage | 192.226.4.66/29 | 255.255.255.248 | 192.226.4.65 |
+| unit-02 | Switch-Cage | 192.226.4.67/29 | 255.255.255.248 | 192.226.4.65 |
+| unit-00 | Switch-Cage | 192.226.4.68/29 | 255.255.255.248 | 192.226.4.65 |
+| lilith | Switch-Dogma | 192.226.4.74/29 | 255.255.255.248 | 192.226.4.73 |
+| adam | Switch-Dogma | 192.226.4.75/29 | 255.255.255.248 | 192.226.4.73 |
+| zeruel | Switch-Monolith | 192.226.4.82/29 | 255.255.255.248 | 192.226.4.81 |
+| armisael | Switch-Monolith | 192.226.4.83/29 | 255.255.255.248 | 192.226.4.81 |
+| radar-array | Switch-Radar | 192.226.4.90/29 | 255.255.255.248 | 192.226.4.89 |
+| archive-vault | Switch-Archive | 192.226.4.98/30 | 255.255.255.252 | 192.226.4.97 |
+| spy | Switch-Intel | 192.226.4.102/30 | 255.255.255.252 | 192.226.4.101 |
+| tokyo3-core | Switch-Cmd | 192.226.4.106/30 | 255.255.255.252 | 192.226.4.105 |
+
+## IP tiap interface router
+
+| Router | Interface | IP | Ke |
+|---|---|---|---|
+| Gendo | eth0 | dhcp | NAT1 |
+| Gendo | eth1 | 192.226.4.117/30 | link ke Yui |
+| Gendo | eth2 | 192.226.4.113/30 | link ke Hikari |
+| Gendo | eth3 | 192.226.4.165/30 | link ke Asuka |
+| Gendo | eth4 | 192.226.4.169/30 | link ke Kaji |
+| Gendo | eth5 | 192.226.4.149/30 | link ke Misato |
+| Gendo | eth6 | 192.226.4.157/30 | link ke Shigeru |
+| Gendo | eth7 | 192.226.4.145/30 | link ke Fuyutsuki |
+| Gendo | eth8 | 192.226.4.105/30 | Switch-Cmd |
+| Yui | eth0 | 192.226.4.118/30 | uplink ke Gendo |
+| Yui | eth1 | 192.226.3.1/25 | Switch-Hangar |
+| Yui | eth2 | 192.226.4.137/30 | link ke Mari |
+| Yui | eth3 | 192.226.4.109/30 | link ke Rei |
+| Yui | eth4 | 192.226.4.133/30 | link ke Shinji |
+| Rei | eth0 | 192.226.4.110/30 | uplink ke Yui |
+| Rei | eth1 | 192.226.0.1/23 | Switch-Quarters |
+| Shinji | eth0 | 192.226.4.134/30 | uplink ke Yui |
+| Shinji | eth1 | 192.226.4.1/27 | Switch-Garden |
+| Mari | eth0 | 192.226.4.138/30 | uplink ke Yui |
+| Mari | eth1 | 192.226.4.33/28 | Switch-Dock |
+| Hikari | eth0 | 192.226.4.114/30 | uplink ke Gendo |
+| Hikari | eth1 | 192.226.4.129/30 | link ke Kaworu |
+| Hikari | eth2 | 192.226.2.1/24 | Switch-Comm |
+| Kaworu | eth0 | 192.226.4.130/30 | uplink ke Hikari |
+| Kaworu | eth1 | 192.226.3.225/27 | Switch-Relay |
+| Asuka | eth0 | 192.226.4.166/30 | uplink ke Gendo |
+| Asuka | eth1 | 192.226.4.97/30 | Switch-Archive |
+| Asuka | eth2 | 192.226.4.141/30 | link ke Ritsuko |
+| Asuka | eth3 | 192.226.4.121/30 | link ke Kensuke |
+| Kensuke | eth0 | 192.226.4.122/30 | uplink ke Asuka |
+| Kensuke | eth1 | 192.226.3.129/26 | Switch-Bunker |
+| Ritsuko | eth0 | 192.226.4.142/30 | uplink ke Asuka |
+| Ritsuko | eth1 | 192.226.4.49/29 | Switch-Lab |
+| Kaji | eth0 | 192.226.4.170/30 | uplink ke Gendo |
+| Kaji | eth1 | 192.226.4.101/30 | Switch-Intel |
+| Misato | eth0 | 192.226.4.150/30 | uplink ke Gendo |
+| Misato | eth1 | 192.226.4.65/29 | Switch-Cage |
+| Shigeru | eth0 | 192.226.4.158/30 | uplink ke Gendo |
+| Shigeru | eth1 | 192.226.4.81/29 | Switch-Monolith |
+| Shigeru | eth2 | 192.226.4.161/30 | link ke Makoto |
+| Makoto | eth0 | 192.226.4.162/30 | uplink ke Shigeru |
+| Makoto | eth1 | 192.226.4.89/29 | Switch-Radar |
+| Fuyutsuki | eth0 | 192.226.4.146/30 | uplink ke Gendo |
+| Fuyutsuki | eth1 | 192.226.4.57/29 | Switch-Terminal |
+| Fuyutsuki | eth2 | 192.226.4.125/30 | link ke Maya |
+| Fuyutsuki | eth3 | 192.226.4.153/30 | link ke Toji |
+| Maya | eth0 | 192.226.4.126/30 | uplink ke Fuyutsuki |
+| Maya | eth1 | 192.226.3.193/27 | Switch-Medic |
+| Toji | eth0 | 192.226.4.154/30 | uplink ke Fuyutsuki |
+| Toji | eth1 | 192.226.4.73/29 | Switch-Dogma |
