@@ -707,3 +707,117 @@ Artinya routing antar-LAN tidak rusak. Yang rusak adalah **penerjemahan alamat t
 **Counter NAT dan conntrack di Gendou**
 
 ![](./assets/10-2-gendou-nat.png)
+
+## 11. Casper Menolak Ping
+
+Casper harus mengabaikan semua `ICMP echo-request` yang masuk, termasuk dari Balthasar yang berada pada switch yang sama. Paket keluar dari Casper tetap bebas, dan layanan TCP 5000 tetap berjalan. Rule ditempatkan di `INPUT` Casper, sehingga tidak menghalangi ping yang Casper kirim maupun koneksi TCP yang masuk.
+
+- Konfigurasi firewall: [`soal11/magi-casper/soal_11_1.sh`](./soal11/magi-casper/soal_11_1.sh)
+- Uji dari Balthasar dan Lilith: [`soal11/balthasar/soal_11_1.sh`](./soal11/balthasar/soal_11_1.sh), [`soal11/lilith/soal_11_1.sh`](./soal11/lilith/soal_11_1.sh)
+- Uji ping keluar dari Casper ke Balthasar dan Lilith juga ada di script konfigurasi Casper.
+
+Script uji di Balthasar dan Lilith mencetak judul dengan `echo` dan menjalankan ping. Script Casper memasang rule secara idempoten dengan `iptables -C` sebelum menambahkan rule.
+
+**Rincian rule Casper:** `iptables -C INPUT -p icmp --icmp-type echo-request -j DROP` mengecek agar aturan tidak terduplikasi, lalu `iptables -I INPUT 1 ...` menempatkan DROP di posisi pertama. Ini membuang echo-request dari subnet lokal maupun jaringan lain sebelum rule INPUT lain memprosesnya. Tidak ada rule OUTPUT untuk ICMP, sehingga ping yang dikirim Casper tetap berjalan. Policy dan layanan TCP 5000 tidak diubah.
+
+## 12. Perbaikan Hardening Casper
+
+Hardening Casper menerapkan policy `INPUT DROP`, `FORWARD DROP`, dan `OUTPUT ACCEPT`. Loopback, koneksi `ESTABLISHED,RELATED`, dan TCP tujuan port 5000 diizinkan. Rule untuk membuang ping masuk berada sebelum rule koneksi established, sehingga ping yang tidak diizinkan tetap ditolak. Tujuan hardening tetap dipertahankan: lalu lintas masuk lain yang tidak cocok dengan allowlist jatuh ke policy DROP.
+
+- Script hardening: [`soal12/magi-casper/soal_12_1.sh`](./soal12/magi-casper/soal_12_1.sh)
+- Script pemulihan resolver, default route, lalu hardening ulang: [`soal12/magi-casper/soal_12_2.sh`](./soal12/magi-casper/soal_12_2.sh)
+- Uji koneksi dari Unit-00: [`soal12/unit-00/soal_12_1.sh`](./soal12/unit-00/soal_12_1.sh)
+
+**Rincian rule hardening:** script mengosongkan rules lama, mengizinkan loopback, membuang ICMP echo-request masuk, mengizinkan `ESTABLISHED,RELATED`, lalu mengizinkan TCP tujuan port 5000. Pada akhirnya policy `INPUT DROP`, `FORWARD DROP`, dan `OUTPUT ACCEPT` diterapkan. Urutan ICMP DROP sebelum rule established memastikan ping tetap ditolak; koneksi yang Casper mulai (termasuk akses repository dan DNS) dapat menerima balasan, sementara koneksi baru ke port 5000 diizinkan.
+
+Script pemulihan mengatur DNS ke `8.8.8.8` dan memasang default route melalui `192.226.4.57` bila belum ada, lalu menjalankan hardening. Verifikasi yang diminta adalah `nc` dari Unit-00 ke `192.226.4.58:5000` berhasil dan `apt-get update` di Casper berhasil; hasil uji belum disertakan di repository.
+
+## 13. Brankas Balthasar
+
+Balthasar hanya menerima koneksi TCP ke port 5000 dan 5001 dari Casper serta Pilot (Unit-01, Unit-02, Unit-00, dan Sachiel). Koneksi lain ke kedua port mendapat TCP RST melalui `REJECT --reject-with tcp-reset`, sehingga penolakan langsung terlihat oleh klien. Koneksi established tetap diizinkan dan rule tidak membatasi trafik lain. Balthasar juga menguji ping ke `8.8.8.8`.
+
+- Firewall Balthasar: [`soal13/magi-balthasar/soal_13_1.sh`](./soal13/magi-balthasar/soal_13_1.sh)
+- Uji sukses dari Unit-01: [`soal13/unit-01/soal_13_1.sh`](./soal13/unit-01/soal_13_1.sh)
+- Uji penolakan dari Lilith dan Melchior: [`soal13/lilith/soal_13_1.sh`](./soal13/lilith/soal_13_1.sh), [`soal13/magi-melchior/soal_13_1.sh`](./soal13/magi-melchior/soal_13_1.sh)
+
+**Rincian rule Balthasar:** INPUT dibersihkan, lalu `ESTABLISHED,RELATED` diizinkan agar balasan koneksi tetap lewat. Loop allowlist menambahkan ACCEPT untuk TCP port 5000/5001 dari Casper `.58`, Unit-01 `.66`, Unit-02 `.67`, Unit-00 `.68`, serta Sachiel `.130`. Setelah semua allowlist, TCP ke kedua port di-REJECT dengan TCP RST; sumber lain seperti Lilith dan Melchior langsung mendapat penolakan. Tidak ada catch-all baru, sehingga trafik lain tetap mengikuti konfigurasi sebelumnya. Allowlist mencakup `192.226.3.130` sebagai Sachiel. Uji perlu mencakup kedua port.
+
+## 14. Jadwal Kunjungan Pen-Pen
+
+Firewall Pen-Pen menyimpan jadwal di awal script sebagai `PILOT_START`, `PILOT_STOP`, `PILOT_DAYS`, `STAF_START`, dan `STAF_STOP`. Waktu yang ditulis dalam WIB dikonversi ke UTC (WIB dikurangi tujuh jam); hari juga digeser ke hari sebelumnya jika waktu mulai melewati tengah malam UTC. Aturan berlaku pada ping masuk dan TCP port 80. Daftar alamat dummy selalu ditolak; daftar Pilot dan staf diproses menurut jadwalnya.
+
+- Firewall dan variabel jadwal: [`soal14/penpen/soal_14_1.sh`](./soal14/penpen/soal_14_1.sh)
+- Uji ping Pen-Pen: [`soal14/unit-01/soal_14_1.sh`](./soal14/unit-01/soal_14_1.sh), [`soal14/lilith/soal_14_1.sh`](./soal14/lilith/soal_14_1.sh), [`soal14/spy/soal_14_1.sh`](./soal14/spy/soal_14_1.sh)
+
+**Rincian rule jadwal:** `wib2utc` mengurangi tujuh jam dari WIB; bila awal jadwal Pilot sebelum 07:00 WIB, `prevday` menyesuaikan weekdays UTC. IP dummy selalu terkena ICMP DROP dan TCP/80 REJECT. Untuk tiap IP Pilot, rule menerima ICMP echo-request dan TCP/80 hanya pada jendela waktu; rule setelahnya membuang ICMP atau me-REJECT TCP di luar jadwal. Staf mendapat aturan serupa berdasarkan jam tanpa weekdays. Established/related ditempatkan setelah aturan jadwal supaya koneksi web baru tetap tunduk pada jadwal. Sumber lain yang tidak terdaftar jatuh ke policy ACCEPT, sesuai script saat ini.
+
+Untuk demonstrasi, ubah variabel jadwal agar mencakup waktu sekarang, jalankan uji dari ketiga node, lalu ubah jadwal agar waktu sekarang berada di luar rentang dan ulangi. Jam sistem tidak perlu diubah. **Catatan:** tiga file uji saat ini berisi baris `===TEST PING PENPEN===` sebagai perintah shell tanpa `echo`; baris tersebut perlu diperbaiki sebelum script dapat dijalankan (`echo "===TEST PING PENPEN==="`).
+
+## 15. Pembatasan Ping Tokyo3-Core
+
+Rule pada Tokyo3-Core membatasi `ICMP echo-request` yang masuk melalui chain `INPUT` hingga 5 paket per detik dengan burst 5. Paket yang melampaui batas dibuang. Karena rule hanya cocok pada echo-request masuk, ping yang dikirim Tokyo3-Core tidak ikut dibatasi.
+
+- Penerapan rule: [`soal15/tokyo3-core/soal_15_1.sh`](./soal15/tokyo3-core/soal_15_1.sh)
+- Pemeriksaan counter: [`soal15/tokyo3-core/soal_15_2.sh`](./soal15/tokyo3-core/soal_15_2.sh)
+- Uji ping rapat dan ping biasa dari Lilith: [`soal15/lilith/soal_15_1.sh`](./soal15/lilith/soal_15_1.sh)
+
+**Rincian rule rate limit:** rule INPUT pertama mencocokkan hanya ICMP echo-request. `limit` menerima rata-rata 5 paket/detik dengan burst 5 dan ACCEPT paket yang lolos. Rule berikutnya membuang echo-request sisanya. Chain OUTPUT dan echo-reply tidak dicocokkan, sehingga ping yang dimulai Tokyo3-Core tidak dibatasi. Script uji menjalankan `ping -i 0.1 -c50`, lalu sepuluh ping biasa dengan jeda 3 detik. Counter dapat diperiksa dengan `iptables -L INPUT -v -n -x`; pastikan counter DROP bertambah setelah uji rapat.
+
+## 16. Pencatatan Scan Port Tokyo3-Core
+
+Tokyo3-Core mencatat percobaan koneksi TCP SYN dari Dummy-Plug ke port 22, 23, dan 3306 dengan prefix `SCAN-NERV: `, lalu mengirim TCP RST agar klien segera mengetahui port ditolak. Rule hanya mencocokkan sumber Dummy-Plug dan tiga port tersebut. Port 80 dan 8080 tidak dicocokkan oleh rule ini.
+
+- Rule log dan reject: [`soal16/tokyo3-core/soal_16_1.sh`](./soal16/tokyo3-core/soal_16_1.sh)
+- Uji lima port dari Dummy-Plug: [`soal16/dummy-plug/soal_16_1.sh`](./soal16/dummy-plug/soal_16_1.sh)
+- Pemeriksaan counter rule log: [`soal16/tokyo3-core/soal_16_2.sh`](./soal16/tokyo3-core/soal_16_2.sh)
+
+Rule LOG mencocokkan sumber Dummy-Plug `.51`, TCP SYN, dan port tujuan 22/23/3306. Target LOG mencatat prefix `SCAN-NERV: ` lalu melanjutkan evaluasi; rule berikutnya menolak TCP ke port itu dengan TCP RST. Keduanya berada sebelum rate limit ICMP. Port 80 dan 8080 tidak cocok dengan rule ini. Script mencoba mengaktifkan `net.netfilter.nf_log_all_netns`; jika log kernel tidak terlihat di container, counter rule LOG tetap dapat menjadi bukti bahwa paket cocok.
+
+## 17. Pengalihan TCP Tersembunyi ke Pen-Pen
+
+Fuyutsuki memasang DNAT pada tabel `nat` chain `PREROUTING`: koneksi TCP dari Casper (`192.226.4.58`) ke alamat Zeruel (`192.226.4.82`) dialihkan ke Pen-Pen (`192.226.3.195`). Paket ping tidak dicocokkan karena rule hanya berlaku untuk TCP. Conntrack membalikkan translasi pada balasan agar sisi Casper melihat koneksi seolah-olah datang dari Zeruel.
+
+- DNAT dan petunjuk conntrack di Fuyutsuki: [`soal17/fuyutsuki/soal_17_1.sh`](./soal17/fuyutsuki/soal_17_1.sh), [`soal17/fuyutsuki/soal_17_2.sh`](./soal17/fuyutsuki/soal_17_2.sh)
+- Listener port 9000: [`soal17/listen.sh`](./soal17/listen.sh), dengan pemanggil di [`soal17/penpen/soal_17_1.sh`](./soal17/penpen/soal_17_1.sh) dan [`soal17/zeruel/soal_17_1.sh`](./soal17/zeruel/soal_17_1.sh)
+- Pengiriman dari Casper: [`soal17/magi-casper/soal_17_1.sh`](./soal17/magi-casper/soal_17_1.sh)
+- Pembacaan log listener: `soal17/penpen/soal_17_2.sh` dan `soal17/zeruel/soal_17_2.sh`
+
+Rule nat PREROUTING mencocokkan source Casper, destination Zeruel, dan protokol TCP, lalu mengganti destination menjadi Pen-Pen. Port tidak dibatasi, jadi semua koneksi TCP Casper→Zeruel terkena translasi; skenario menguji port 9000. Conntrack mempertahankan translasi untuk paket berikut dan membaliknya pada balasan agar koneksi tampak berasal dari Zeruel. ICMP tidak cocok. Fuyutsuki juga harus meneruskan trafik dan memiliki jalur balik yang berfungsi.
+
+Listener perlu aktif di Pen-Pen dan Zeruel sebelum pengiriman. Script pengirim mengirim teks `pesan` ke IP Zeruel port 9000; bukti yang diharapkan adalah teks tercatat pada Pen-Pen dan tidak tercatat di Zeruel. Tabel conntrack dapat dilihat dengan `conntrack -L -p tcp` di Fuyutsuki setelah koneksi dibuat.
+
+## 18. Gerbang Monolith dan Radar
+
+Shigeru memfilter chain `FORWARD` berdasarkan antarmuka `eth0`, yaitu sisi yang menghadap Gendou. Echo-request dari subnet Terminal (`192.226.4.56/29`) mendapat pengecualian. Paket established/related yang datang dari arah luar juga diizinkan agar balasan koneksi yang dimulai zona dapat kembali. Trafik lain yang datang dari arah luar dijatuhkan. Koneksi baru yang dimulai dari dalam zona tetap dapat keluar.
+
+- Aturan pada Shigeru: [`soal18/shigeru/soal_18_1.sh`](./soal18/shigeru/soal_18_1.sh)
+- Uji ping dari Casper dan Lilith ke Zeruel: [`soal18/casper/soal_18_1.sh`](./soal18/casper/soal_18_1.sh), [`soal18/lilith/soal_18_1.sh`](./soal18/lilith/soal_18_1.sh)
+
+Urutan rule Shigeru: echo-request dari subnet Terminal yang masuk `eth0` diterima lebih dulu; paket `ESTABLISHED,RELATED` dari `eth0` diterima sebagai balasan koneksi yang dimulai zona; semua paket lain yang datang melalui `eth0` dijatuhkan. Karena pencocokan memakai arah/interface, subnet luar tidak perlu ditulis satu per satu. Koneksi baru yang dimulai dari zona masuk dari sisi LAN, bukan `eth0`, sehingga tidak kena DROP uplink. Script mengosongkan FORWARD sebelum memasang rule; policy FORWARD yang berlaku tetap perlu mendukung trafik keluar dari zona.
+
+## 19. Isolasi Armisael
+
+Isolasi dilakukan dari router Shigeru, bukan di Armisael. Shigeru memblokir alamat Armisael (`192.226.4.83`) pada `INPUT`, `OUTPUT`, dan kedua arah `FORWARD`. Karena Armisael dan Zeruel berada pada switch yang sama, lalu lintas langsung antar-keduanya tidak melewati Shigeru; rule tambahan di Zeruel memblokir sumber/destinasi Armisael pada `INPUT` dan `OUTPUT`. Rule di kedua router dimasukkan pada urutan pertama dan dicek sebelum ditambahkan agar tidak berulang.
+
+- Isolasi di Shigeru: [`soal19/shigeru/soal_19_1.sh`](./soal19/shigeru/soal_19_1.sh)
+- Isolasi tetangga satu switch di Zeruel: [`soal19/zeruel/soal_19_1.sh`](./soal19/zeruel/soal_19_1.sh)
+- Uji dari Armisael ke internet, Zeruel, dan Lilith: [`soal19/armisael/soal_19_1.sh`](./soal19/armisael/soal_19_1.sh)
+- Uji pembanding dari Zeruel: [`soal19/zeruel/soal_19_2.sh`](./soal19/zeruel/soal_19_2.sh)
+
+Di Shigeru, INPUT `-s Armisael` memblokir trafik Armisael ke router; OUTPUT `-d Armisael` memblokir trafik router ke Armisael; FORWARD dengan source/destination Armisael memblokir kedua arah trafik yang dirutekan. Rule disisipkan pada urutan pertama. Di Zeruel, INPUT/OUTPUT dengan source/destination Armisael menangani komunikasi langsung satu switch yang tidak melewati Shigeru.
+
+Jalankan listener TCP 9000 pada Armisael, Zeruel, dan Lilith untuk uji TCP antarnode. Uji ke Seele menggunakan TCP 53. Script uji yang tersedia memakai TCP 53 ke `8.8.8.8`, bukan ke sebuah host bernama Seele; sesuaikan tujuan dengan alamat Seele di lingkungan praktikum sebelum mengambil bukti yang diminta. Rule Zeruel hanya menutup pasangan Armisael–Zeruel; host satu-switch lain yang berkomunikasi langsung belum tercakup oleh rule router Shigeru.
+
+## 20. Uji Pemulihan Geofront
+
+Tiga node yang dipilih adalah Gendou, Shigeru, dan Fuyutsuki (minimal satu router terpenuhi). Di tiap node, script uji menyimpan snapshot firewall ke `/root/<nama>.rules`, menghapus rules pada tabel filter, nat, mangle, dan raw, mengembalikan policy filter ke ACCEPT, serta menghapus rute yang memiliki next-hop `192.226.*`. Kemudian script memanggil `iptables-restore` dan `/root/<nama>.sh` dua kali untuk memeriksa pemulihan berulang.
+
+- Orkestrasi uji pada Fuyutsuki: [`soal20/fuyutsuki/soal_20_1.sh`](./soal20/fuyutsuki/soal_20_1.sh)
+- Orkestrasi uji pada Gendou: [`soal20/gendo/soal_20_1.sh`](./soal20/gendo/soal_20_1.sh)
+- Orkestrasi uji pada Shigeru: [`soal20/shigeru/soal_20_1.sh`](./soal20/shigeru/soal_20_1.sh)
+
+Cara menjalankan di tiap node: `./soal_20_1.sh <nama>`, dengan nama `gendo`, `shigeru`, atau `fuyutsuki`. Sebelum menjalankan, pastikan `/root/<nama>.sh` tersedia dan membangun ulang rule serta rute secara idempoten. Jumlah baris `iptables -S` dan `iptables -t nat -S` dicetak sebelum penghapusan dan setelah setiap pemulihan; nilai pemulihan pertama dan kedua seharusnya sama. Verifikasi juga fungsi node setelah pemulihan, misalnya konektivitas routing yang relevan.
+
+Siklus pemulihan menyimpan firewall melalui `iptables-save`, membersihkan rules/chain pada filter, nat, mangle, dan raw, lalu mengatur policy filter sementara ke ACCEPT. Rute dengan next-hop berawalan `192.226.` dihapus. Fungsi `restore` memuat snapshot menggunakan `iptables-restore` dan menjalankan `/root/<nama>.sh` untuk membangun ulang rute; pemanggilan dua kali menguji agar hasil tidak terduplikasi. Bandingkan jumlah baris `iptables -S` dan `iptables -t nat -S` setelah pemulihan pertama dan kedua, lalu uji konektivitas.
+
+Script rekonstruksi `/root/gendo.sh`, `/root/shigeru.sh`, dan `/root/fuyutsuki.sh` sudah dibuat langsung pada node. Pastikan pemilihan rute yang dihapus (`via 192.226.*`) sesuai dengan rute konfigurasi node tersebut.
